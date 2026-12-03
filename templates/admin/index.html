@@ -1,0 +1,241 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" type="text/css" href="{% static "admin/css/dashboard.css" %}" />
+<style>
+    body.dashboard #content #dashboard-status {
+        float: left;
+        width: 440px;
+    }
+    /* html prefix: wpadmin.css loads after this block and floats it left */
+    html body.dashboard #content #content-related {
+        float: right;
+    }
+    body.dashboard #content #dashboard-status table {
+        width: 100%;
+    }
+    body.dashboard #content #dashboard-status td a {
+        display: inline;
+    }
+    body.dashboard #content #dashboard-status th,
+    body.dashboard #content #dashboard-status td:first-child,
+    body.dashboard #content #dashboard-status .nowrap {
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block coltype %}colMS{% endblock %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+
+{% if app_list %}
+    {% for app in app_list %}
+        <div class="app-{{ app.app_label }} module">
+        <table>
+        <caption>
+            <a href="{{ app.app_url }}" class="section" title="{% blocktrans with name=app.name %}Models in the {{ name }} application{% endblocktrans %}">{{ app.name }}</a>
+        </caption>
+        {% for model in app.models %}
+            <tr class="model-{{ model.object_name|lower }}">
+            {% if model.admin_url %}
+                <th scope="row"><a href="{{ model.admin_url }}">{{ model.name }}</a></th>
+            {% else %}
+                <th scope="row">{{ model.name }}</th>
+            {% endif %}
+
+            {% if model.add_url %}
+                <td><a href="{{ model.add_url }}" class="addlink">{% trans 'Add' %}</a></td>
+            {% else %}
+                <td>&nbsp;</td>
+            {% endif %}
+
+            {% if model.admin_url %}
+                <td><a href="{{ model.admin_url }}" class="changelink">{% trans 'Change' %}</a></td>
+            {% else %}
+                <td>&nbsp;</td>
+            {% endif %}
+            </tr>
+        {% endfor %}
+        </table>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>{% trans "You don't have permission to edit anything." %}</p>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related">
+    {% if user.is_superuser %}
+    <div class="module" id="recent-actions-module">
+        <h2>{% trans 'Recent Actions' %}</h2>
+            {% load log %}
+            {% get_admin_log 10 as admin_log %}
+            {% if not admin_log %}
+            <p>{% trans 'None available' %}</p>
+            {% else %}
+            <ul class="actionlist">
+            {% for entry in admin_log %}
+            <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                    {{ entry.object_repr }}
+                {% else %}
+                    <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                {% endif %}
+                <br/>
+                {% if entry.content_type %}
+                    <span class="mini quiet">{% filter capfirst %}{{ entry.content_type }}{% endfilter %}</span>
+                {% else %}
+                    <span class="mini quiet">{% trans 'Unknown content' %}</span>
+                {% endif %}
+                <br/>
+                <span class="mini quiet">{{ entry.user.username }}</span>
+                <br/>
+                <time class="mini quiet local-time" datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time }}</time>
+            </li>
+            {% endfor %}
+            </ul>
+            {% endif %}
+    </div>
+    {% endif %}
+    <div class="module" id="recent-actions-module">
+        <h2>{% trans 'My Actions' %}</h2>
+            {% load log %}
+            {% get_admin_log 10 as admin_log for_user user %}
+            {% if not admin_log %}
+            <p>{% trans 'None available' %}</p>
+            {% else %}
+            <ul class="actionlist">
+            {% for entry in admin_log %}
+            <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+                {% if entry.is_deletion or not entry.get_admin_url %}
+                    {{ entry.object_repr }}
+                {% else %}
+                    <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                {% endif %}
+                <br/>
+                {% if entry.content_type %}
+                    <span class="mini quiet">{% filter capfirst %}{{ entry.content_type }}{% endfilter %}</span>
+                {% else %}
+                    <span class="mini quiet">{% trans 'Unknown content' %}</span>
+                {% endif %}
+                <br/>
+                <time class="mini quiet local-time" datetime="{{ entry.action_time|date:'c' }}">{{ entry.action_time }}</time>
+            </li>
+            {% endfor %}
+            </ul>
+            {% endif %}
+    </div>
+</div>
+{% if user.is_superuser %}
+{% load admin_dashboard %}
+{% admin_dashboard as dash %}
+<div id="dashboard-status">
+    <div class="module">
+        <h2>{% trans 'Judges' %}</h2>
+        {% if not dash.judges %}
+        <p>{% trans 'None available' %}</p>
+        {% else %}
+        <table>
+            <thead>
+            <tr><th>{% trans 'Judge' %}</th><th>{% trans 'Uptime' %}</th><th>{% trans 'Ping' %}</th><th>{% trans 'Load' %}</th></tr>
+            </thead>
+            <tbody>
+            {% for judge in dash.judges %}
+            <tr>
+                <td>
+                    {% if judge.is_disabled %}<i style="color:#999" class="fa fa-pause-circle" title="{% trans 'Disabled' %}"></i>
+                    {% elif judge.online %}<i style="color:#44AD41" class="fa fa-check-circle" title="{% trans 'Online' %}"></i>
+                    {% else %}<i style="color:#DE2121" class="fa fa-minus-circle" title="{% trans 'Offline' %}"></i>{% endif %}
+                    <a href="{% url 'admin:judge_judge_change' judge.id %}">{{ judge.name }}</a>
+                </td>
+                {% if judge.online %}
+                <td>{{ judge.start_time|timesince }}</td>
+                <td>{% if judge.ping_ms is not None %}{{ judge.ping_ms|floatformat:1 }} ms{% else %}{% trans 'N/A' %}{% endif %}</td>
+                <td>{{ judge.load|floatformat:2 }}</td>
+                {% else %}
+                <td class="quiet">{% trans 'N/A' %}</td><td class="quiet">{% trans 'N/A' %}</td><td class="quiet">{% trans 'N/A' %}</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+            {% if dash.old_judge_count %}
+            <tr><td colspan="4" class="quiet">{% blocktrans count counter=dash.old_judge_count %}{{ counter }} older offline judge not shown{% plural %}{{ counter }} older offline judges not shown{% endblocktrans %}</td></tr>
+            {% endif %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+    <div class="module">
+        <h2>{% trans 'Submission Queue' %}</h2>
+        <table>
+            <tr><th>{% trans 'Queued' %}</th><td>{{ dash.queued }}</td></tr>
+            <tr><th>{% trans 'Grading' %}</th><td>{{ dash.grading }}</td></tr>
+            <tr>
+                <th>{% trans 'Oldest waiting' %}</th>
+                <td class="nowrap">{% if dash.oldest %}<a href="{% url 'submission_status' dash.oldest.id %}">#{{ dash.oldest.id }}</a>, {% blocktrans with time=dash.oldest.date|timesince %}{{ time }} ago{% endblocktrans %}{% else %}{% trans 'None' %}{% endif %}</td>
+            </tr>
+        </table>
+    </div>
+    <div class="module">
+        <h2>{% trans 'Problems No Judge Can Run' %} ({{ dash.unjudgeable_count }})</h2>
+        {% if not dash.unjudgeable %}
+        <p>{% trans 'None. Every public and contest problem is on an online judge.' %}</p>
+        {% else %}
+        <table>
+            {% for problem in dash.unjudgeable %}
+            <tr><td><a href="{% url 'admin:judge_problem_change' problem.id %}">{{ problem.code }}</a></td><td>{{ problem.name }}</td></tr>
+            {% endfor %}
+        </table>
+        {% endif %}
+    </div>
+    <div class="module">
+        <h2>{% trans 'Internal Errors, Last 24 Hours' %} ({{ dash.error_count }})</h2>
+        {% if not dash.errors %}
+        <p>{% trans 'None' %}</p>
+        {% else %}
+        <table>
+            {% for submission in dash.errors %}
+            <tr>
+                <td><a href="{% url 'submission_status' submission.id %}">#{{ submission.id }}</a></td>
+                <td>{{ submission.problem.code }}</td>
+                <td>{{ submission.user.user.username }}</td>
+                <td class="nowrap"><time class="mini quiet local-time" datetime="{{ submission.date|date:'c' }}">{{ submission.date }}</time></td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% endif %}
+    </div>
+    <div class="module">
+        <h2>{% trans 'Open Tickets' %} ({{ dash.ticket_count }})</h2>
+        {% if not dash.tickets %}
+        <p>{% trans 'None' %}</p>
+        {% else %}
+        <ul class="actionlist">
+            {% for ticket in dash.tickets %}
+            <li>
+                <a href="{% url 'ticket' ticket.id %}">{{ ticket.title }}</a>
+                <br/>
+                <span class="mini quiet">{{ ticket.user.user.username }}</span>
+                <br/>
+                <time class="mini quiet local-time" datetime="{{ ticket.time|date:'c' }}">{{ ticket.time }}</time>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+<script>
+    // show times in the viewer's local timezone
+    document.querySelectorAll('time.local-time').forEach(function (t) {
+        t.textContent = new Date(t.dateTime).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+    });
+</script>
+{% endblock %}
