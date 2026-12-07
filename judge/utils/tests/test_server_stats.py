@@ -2,7 +2,7 @@ from django.test import SimpleTestCase
 
 from judge.utils.server_stats import cpu_percent, parse_metrics, summarize
 
-SAMPLE = '''# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
+SAMPLE = """# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
 # TYPE node_cpu_seconds_total counter
 node_cpu_seconds_total{cpu="0",mode="idle"} 90
 node_cpu_seconds_total{cpu="0",mode="iowait"} 5
@@ -17,7 +17,7 @@ node_load15 0.125
 node_memory_MemAvailable_bytes 1.5e+09
 node_memory_MemTotal_bytes 2e+09
 node_uname_info{domainname="(none)",nodename="spacewar",version="#212-Ubuntu SMP"} 1
-'''
+"""
 
 
 class ServerStatsTestCase(SimpleTestCase):
