@@ -1,13 +1,16 @@
 from collections import defaultdict
 from functools import partial
 
+from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from packaging import version
 
 from judge.models import Judge, Language, RuntimeVersion
+from judge.utils.server_stats import get_server_stats
 
-__all__ = ['status_all', 'status_table']
+__all__ = ['status_all', 'status_table', 'server_stats']
 
 
 def get_judges(request):
@@ -110,3 +113,11 @@ def version_matrix(request):
         'languages': languages,
         'matrix': matrix,
     })
+
+
+def server_stats(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied()
+    response = JsonResponse(get_server_stats())
+    response['Cache-Control'] = 'no-store'
+    return response

@@ -98,6 +98,9 @@ DMOJ_COMMENT_REPLY_TIMEFRAME = datetime.timedelta(days=365)
 DMOJ_CONTEST_PERF_CEILING_INCREMENT = 400
 
 DMOJ_PDF_PDFOID_URL = None
+
+# node_exporter host:port targets for the admin dashboard's server panel, e.g. ['tasks.node-exporter:9100']
+SERVER_STATS_TARGETS = []
 # Optional but recommended to save resources, path on disk to cache PDFs
 DMOJ_PDF_PROBLEM_CACHE = None
 # Optional, URL serving DMOJ_PDF_PROBLEM_CACHE with X-Accel-Redirect

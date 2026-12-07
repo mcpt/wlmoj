@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import template
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
@@ -23,6 +24,7 @@ def admin_dashboard():
     judges = list(Judge.objects.filter(Q(online=True) | Q(start_time__gte=now - timedelta(days=30)))
                   .order_by('-online', 'is_disabled', 'name'))
     return {
+        'server_stats': bool(settings.SERVER_STATS_TARGETS),
         'judges': judges,
         'old_judge_count': Judge.objects.count() - len(judges),
         'queued': queue.filter(status='QU').count(),

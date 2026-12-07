@@ -19,8 +19,24 @@
     }
     body.dashboard #content #dashboard-status th,
     body.dashboard #content #dashboard-status td:first-child,
-    body.dashboard #content #dashboard-status .nowrap {
+    body.dashboard #content #dashboard-status .nowrap,
+    body.dashboard #content #server-stats td {
         white-space: nowrap;
+    }
+    body.dashboard #content #server-stats .usage-bar {
+        height: 4px;
+        margin-top: 4px;
+        background: #e5e5e5;
+    }
+    body.dashboard #content #server-stats .usage-bar div {
+        height: 100%;
+        background: #44AD41;
+    }
+    body.dashboard #content #server-stats .usage-bar .medium {
+        background: #E8A33D;
+    }
+    body.dashboard #content #server-stats .usage-bar .high {
+        background: #DE2121;
     }
 </style>
 {% endblock %}
@@ -138,6 +154,19 @@
 {% load admin_dashboard %}
 {% admin_dashboard as dash %}
 <div id="dashboard-status">
+    {% if dash.server_stats %}
+    <div class="module" id="server-stats" data-url="{% url 'admin_server_stats' %}">
+        <h2>{% trans 'Servers' %}</h2>
+        <table>
+            <thead>
+            <tr><th>{% trans 'Server' %}</th><th>{% trans 'CPU' %}</th><th>{% trans 'Memory' %}</th><th>{% trans 'Disk' %}</th><th>{% trans 'Load' %}</th></tr>
+            </thead>
+            <tbody>
+            <tr><td colspan="5" class="quiet">{% trans 'Loading...' %}</td></tr>
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
     <div class="module">
         <h2>{% trans 'Judges' %}</h2>
         {% if not dash.judges %}
@@ -237,5 +266,81 @@
     document.querySelectorAll('time.local-time').forEach(function (t) {
         t.textContent = new Date(t.dateTime).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
     });
+
+    // live server usage, refreshed every few seconds while the tab is visible
+    (function () {
+        var panel = document.getElementById('server-stats');
+        if (!panel) return;
+        var body = panel.querySelector('tbody');
+
+        function gb(bytes) {
+            return (bytes / 1073741824).toFixed(1);
+        }
+
+        function cell(text, percent, title) {
+            var td = document.createElement('td');
+            td.textContent = text;
+            if (title) td.title = title;
+            if (percent !== undefined && percent !== null) {
+                var bar = document.createElement('div'), fill = document.createElement('div');
+                bar.className = 'usage-bar';
+                fill.style.width = Math.min(percent, 100) + '%';
+                fill.className = percent >= 90 ? 'high' : percent >= 70 ? 'medium' : '';
+                bar.appendChild(fill);
+                td.appendChild(bar);
+            }
+            return td;
+        }
+
+        function row(cells) {
+            var tr = document.createElement('tr');
+            cells.forEach(function (td) { tr.appendChild(td); });
+            return tr;
+        }
+
+        function message(text) {
+            var td = cell(text);
+            td.colSpan = 5;
+            td.className = 'quiet';
+            return row([td]);
+        }
+
+        function render(data) {
+            var rows = data.servers.map(function (s) {
+                var name = cell(s.name), cpus = document.createElement('div');
+                cpus.className = 'mini quiet';
+                cpus.textContent = s.cpus + (s.cpus === 1 ? ' CPU' : ' CPUs');
+                name.appendChild(cpus);
+                return row([
+                    name,
+                    cell(s.cpu_percent === null ? 'N/A' : Math.round(s.cpu_percent) + '%', s.cpu_percent),
+                    cell(gb(s.mem_used) + ' / ' + gb(s.mem_total) + ' GB', s.mem_percent, Math.round(s.mem_percent) + '% used'),
+                    cell(gb(s.disk_used) + ' / ' + gb(s.disk_total) + ' GB', s.disk_percent, Math.round(s.disk_percent) + '% used'),
+                    cell(s.load[0].toFixed(2), null, 'Load average (1, 5, 15 min): ' + s.load.map(function (l) { return l.toFixed(2); }).join(', ')),
+                ]);
+            });
+            data.errors.forEach(function (target) {
+                var down = cell('Unreachable');
+                down.colSpan = 4;
+                down.className = 'quiet';
+                rows.push(row([cell(target), down]));
+            });
+            body.replaceChildren.apply(body, rows.length ? rows : [message('No servers reporting')]);
+        }
+
+        function refresh() {
+            if (document.hidden) return setTimeout(refresh, 3000);
+            fetch(panel.dataset.url, {credentials: 'same-origin'})
+                .then(function (r) {
+                    if (!r.ok) throw new Error(r.status);
+                    return r.json();
+                })
+                .then(render)
+                .catch(function () { body.replaceChildren(message('Server stats unavailable')); })
+                .then(function () { setTimeout(refresh, 3000); });
+        }
+
+        refresh();
+    })();
 </script>
 {% endblock %}
