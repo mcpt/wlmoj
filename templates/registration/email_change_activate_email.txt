@@ -1,15 +1,10 @@
-{{ user.get_username() }},
+{% trans username=user.get_username() %}You asked to use this address for your {{ site_name }} account {{ username }}. Go to this page to confirm:{% endtrans %}
 
-{% trans %}You have requested to change your email address to this email for your user account at {{ site_name }}.{% endtrans %}
-
-{% trans trimmed count=expiry_minutes %}
-Please go to this page to confirm this email change. The link will expire in {{ count }} minute.
-{% pluralize %}
-Please go to this page to confirm this email change. The link will expire in {{ count }} minutes.
-{% endtrans %}
 
 {{ protocol }}://{{ domain }}{{ url('email_change_activate', activation_key=activation_key) }}
 
+{{ _("The link expires in %(minutes)s minutes. If you didn't ask for this, ignore this email and nothing changes.", minutes=expiry_minutes) }}
 {% if site_admin_email %}
-{{ _('If you have encountered any problems, feel free to shoot us an email at %(email)s.', email=site_admin_email) }}
+
+{{ _('Questions? Email %(email)s.', email=site_admin_email) }}
 {% endif %}

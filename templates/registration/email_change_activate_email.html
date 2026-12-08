@@ -1,24 +1,9 @@
-<div style="border:2px solid #fd0;margin:4px 0;"><div style="background:#000;border:6px solid #000;">
-<a href="{{ protocol }}://{{ domain }}"><img src="{{ protocol }}://{{ domain }}/static/icons/logo.svg" alt="{{ site_name }}" width="160" height="44"></a>
-</div></div>
-
-<div style="border:2px solid #4547c8;margin:4px 0;"><div style="background:#fafafa;border:12px solid #fafafa;font-family:segoe ui,lucida grande,Arial,sans-serif;font-size:14px;">
-<br><br>
-{{ user.get_username() }},
-<br>
-{% trans %}You have requested to change your email address to this email for your user account at {{ site_name }}.{% endtrans %}
-<br><br>
-{% trans trimmed count=expiry_minutes %}
-Please click the link to confirm this email change. The link will expire in {{ count }} minute.
-{% pluralize %}
-Please click the link to confirm this email change. The link will expire in {{ count }} minutes.
-{% endtrans %}
-<br>
-<a href="{{ protocol }}://{{ domain }}{{ url('email_change_activate', activation_key=activation_key) }}">{{ protocol }}://{{ domain }}{{ url('email_change_activate', activation_key=activation_key) }}</a>
-<br><br>
-{% if site_admin_email %}
-{% with link='<a href="mailto:%(email)s">%(email)s</a>'|safe|format(email=site_admin_email) %}
-{{ _('If you have encountered any problems, feel free to shoot us an email at %(email)s.', email=link) }}
-{% endwith %}
-{% endif %}
-</div></div>
+{% from 'registration/email_layout.html' import email_layout, heading, para, button, note %}
+{% set site_url = protocol ~ '://' ~ domain %}
+{% set link = site_url ~ url('email_change_activate', activation_key=activation_key) %}
+{% call email_layout(site_url, site_name, site_admin_email, link) %}
+{{ heading(_('Confirm your new email')) }}
+{{ para(_('You asked to use this address for your %(site_name)s account %(username)s. Click the button to confirm.', site_name=site_name, username=('<strong>%s</strong>'|safe|format(user.get_username())))) }}
+{{ button(link, _('Confirm email')) }}
+{{ note(_("The link expires in %(minutes)s minutes. If you didn't ask for this, ignore this email and nothing changes.", minutes=expiry_minutes)) }}
+{% endcall %}

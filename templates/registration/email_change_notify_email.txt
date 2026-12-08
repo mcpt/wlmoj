@@ -1,9 +1,8 @@
-{{ user.get_username() }},
-{% trans %}Someone (hopefully you!) has requested to change the email address associated with your user account at {{ site_name }} to {{ new_email }}.{% endtrans %}
+{% trans username=user.get_username() %}Someone asked to change the email on your {{ site_name }} account {{ username }} to {{ new_email }}. If that was you, you don't need to do anything.{% endtrans %}
 
-{{ _('If this was you, no further action is required.') }}
+
 {% if site_admin_email %}
-{{ _('If this was not you, please change your password and email us immediately at %(email)s.', email=site_admin_email) }}
+{{ _("Wasn't you? Change your password now at %(url)s and email us at %(email)s so we can lock things down.", url=protocol ~ '://' ~ domain ~ url('password_change'), email=site_admin_email) }}
 {% else %}
-{{ _('If this was not you, please change your password and reply to this email immediately.') }}
+{{ _("Wasn't you? Change your password now at %(url)s and reply to this email.", url=protocol ~ '://' ~ domain ~ url('password_change')) }}
 {% endif %}

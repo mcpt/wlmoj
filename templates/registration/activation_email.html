@@ -1,27 +1,9 @@
-<div style="border:2px solid #fd0;margin:4px 0;"><div style="background:#000;border:6px solid #000;">
-<a href="{{ request.scheme }}://{{ site.domain }}"><img src="{{ request.scheme }}://{{ site.domain }}/static/icons/logo.svg" alt="{{ SITE_NAME }}" width="160" height="44"></a>
-</div></div>
-
-<div style="border:2px solid #4547c8;margin:4px 0;"><div style="background:#fafafa;border:12px solid #fafafa;font-family:segoe ui,lucida grande,Arial,sans-serif;font-size:14px;">
-<strong>{{ _("Thanks for registering on the %(site_name)s! We're glad to have you.", site_name=SITE_NAME) }}</strong>
-<br><br>
-{% trans trimmed count=expiration_days, site_name=SITE_NAME %}
-The last step is activating your account. Please activate your {{ site_name }} account in the next {{ count }} day.
-{% pluralize %}
-The last step is activating your account. Please activate your {{ site_name }} account in the next {{ count }} days.
-{% endtrans %}
-<br><br>
-{{ _('Please click on the following link to activate your account:') }}
-<br>
-<a href="{{ request.scheme }}://{{ site.domain }}/accounts/activate/{{ activation_key }}/">{{ request.scheme }}://{{ site.domain }}/accounts/activate/{{ activation_key }}/</a>
-<br><br>
-{{ _('Alternatively, you can reply to this message to activate your account. Your reply must keep the following text intact for this to work:') }}
-<p style="font-family:monospace;">{{ activation_key }}</p>
-{% if SITE_ADMIN_EMAIL %}
-{% with link='<a href="mailto:%(email)s">%(email)s</a>'|safe|format(email=SITE_ADMIN_EMAIL) %}
-{{ _('See you soon! If you have problems activating your account, feel free to send us an email at %(email)s.', email=link) }}
-{% endwith %}
-{% else %}
-{{ _('See you soon!') }}
-{% endif %}
-</div></div>
+{% from 'registration/email_layout.html' import email_layout, heading, para, button, note %}
+{% set site_url = request.scheme ~ '://' ~ site.domain %}
+{% set link = site_url ~ '/accounts/activate/' ~ activation_key ~ '/' %}
+{% call email_layout(site_url, SITE_NAME, SITE_ADMIN_EMAIL, link) %}
+{{ heading(_('Activate your account')) }}
+{{ para(_('Thanks for signing up for %(site_name)s, %(username)s. Click the button to activate your account.', site_name=SITE_NAME, username=('<strong>%s</strong>'|safe|format(user.get_username())))) }}
+{{ button(link, _('Activate account')) }}
+{{ note(_("The link expires in %(days)s days. If you didn't sign up, ignore this email and the account won't be activated.", days=expiration_days)) }}
+{% endcall %}

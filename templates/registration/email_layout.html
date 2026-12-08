@@ -1,0 +1,46 @@
+{# Shared layout for account emails. Tables + inline styles because mail clients ignore most CSS. #}
+{% macro email_layout(site_url, site_name, admin_email, link=None) -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f7;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e3ea;border-radius:8px;">
+<tr><td style="background:#3737b4;padding:14px 24px;border-radius:8px 8px 0 0;">
+<a href="{{ site_url }}"><img src="{{ site_url }}/static/icons/logo.png" alt="{{ site_name }}" width="115" height="44" style="display:block;border:0;"></a>
+</td></tr>
+<tr><td style="padding:28px 24px 8px;font-family:'Segoe UI',Arial,sans-serif;color:#1f1f2e;">
+{{ caller() }}
+</td></tr>
+<tr><td style="padding:16px 24px 24px;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;line-height:1.5;color:#8a8a9a;">
+<div style="border-top:1px solid #ececf2;padding-top:14px;">
+{% if link %}
+{{ _('Button not working? Paste this into your browser:') }}<br>
+<a href="{{ link }}" style="color:#3737b4;word-break:break-all;">{{ link }}</a><br><br>
+{% endif %}
+{% if admin_email %}
+{% with mail='<a href="mailto:%(email)s" style="color:#3737b4;">%(email)s</a>'|safe|format(email=admin_email) %}
+{{ _('Questions? Email %(email)s.', email=mail) }}
+{% endwith %}
+{% endif %}
+</div>
+</td></tr>
+</table>
+</td></tr>
+</table>
+{%- endmacro %}
+
+{% macro heading(text) -%}
+<h1 style="margin:0 0 12px;font-size:20px;font-weight:600;">{{ text }}</h1>
+{%- endmacro %}
+
+{% macro para(text) -%}
+<p style="margin:0 0 20px;font-size:15px;line-height:1.5;">{{ text }}</p>
+{%- endmacro %}
+
+{% macro button(url, text) -%}
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#3737b4;border-radius:6px;">
+<a href="{{ url }}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">{{ text }}</a>
+</td></tr></table>
+{%- endmacro %}
+
+{% macro note(text) -%}
+<p style="margin:20px 0 0;font-size:13px;line-height:1.5;color:#5c5c70;">{{ text }}</p>
+{%- endmacro %}
